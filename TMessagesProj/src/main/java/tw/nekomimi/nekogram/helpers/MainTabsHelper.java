@@ -35,14 +35,6 @@ public final class MainTabsHelper {
         return NaConfig.INSTANCE.getMainTabsHideContacts().Bool();
     }
 
-    public static int getChatsPosition() {
-        return 0;
-    }
-
-    public static int getContactsPosition() {
-        return 1;
-    }
-
     public static int getCallsOrSettingsPosition() {
         return isContactsTabHidden() ? 1 : 2;
     }

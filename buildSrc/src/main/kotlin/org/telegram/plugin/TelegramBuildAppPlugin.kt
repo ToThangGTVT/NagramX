@@ -42,6 +42,12 @@ class TelegramBuildAppPlugin : Plugin<Project> {
                     }
                 )
 
+                keepStringsXml.from(
+                    telegramModule.fileTree("src/main/res/values") {
+                        include("strings_*.xml")
+                    }
+                )
+
                 stringsOutputDir.set(
                     project.layout.buildDirectory.dir(
                         "generated/telegramStrings/${variant.name}/res"

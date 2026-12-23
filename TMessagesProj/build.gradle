@@ -13,6 +13,9 @@ plugins {
 idea {
     module {
         excludeDirs += [
+            file('jni/twidget/twidget'),
+            file('jni/twidget/widget-sandbox'),
+            file('jni/twidget/nova-safe'),
             file('jni/td'),
             file('jni/third_party/absl'),
             file('jni/third_party/boringssl'),
@@ -40,6 +43,8 @@ def verName = "${APP_VERSION_NAME}${commitId?.take(7) ? "-${commitId.take(7)}" :
 // versionCode = build time in epoch seconds (stays below Android's 2100000000 limit until 2036)
 def verCode = buildTimestamp as int
 
+// The v* tag this build is released as (GitHub Actions), compared with newer releases by UpdateHelper
+def releaseTag = System.getenv('GITHUB_REF_TYPE') == 'tag' ? (System.getenv('GITHUB_REF_NAME') ?: '') : ''
 def officialVer = APP_VERSION_NAME
 def officialCode = APP_VERSION_CODE
 
@@ -134,6 +139,7 @@ android {
 
         buildConfigField 'String', 'BUILD_VERSION_STRING', '"' + verName + '"'
         buildConfigField 'String', 'OFFICIAL_VERSION', '"' + officialVer + '"'
+        buildConfigField 'String', 'RELEASE_TAG', '"' + releaseTag + '"'
         buildConfigField 'int', 'OFFICIAL_VERSION_CODE', officialCode + ''
         buildConfigField 'int', 'APP_ID', appId
         buildConfigField 'String', 'APP_HASH', '"' + appHash + '"'

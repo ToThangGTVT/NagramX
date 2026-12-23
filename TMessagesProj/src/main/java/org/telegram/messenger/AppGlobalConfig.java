@@ -1,5 +1,6 @@
 package org.telegram.messenger;
 
+import android.content.Context;
 import android.content.SharedPreferences;
 
 import org.telegram.tgnet.ConnectionsManager;
@@ -97,6 +98,16 @@ public class AppGlobalConfig {
     public final ConfigBoolean starsResaleTonTopupEnabled = ConfigBoolean.builder().name("stars_resale_ton_topup_enabled").ifAbsent(AbsentPolicy.RESET_TO_DEFAULT).build(registry);
     public final ConfigBoolean stargiftsCraftMintedFirstSource = ConfigBoolean.builder().name("stargifts_craft_minted_first_source").build(registry);
 
+    /**
+     * The account's sessions run on the Rust MTProto engine (jni/tgnet/EngineHost.h). tgnet reads it when the account's
+     * network starts ({@link #mtprotoEngineAtStart}), so a change takes effect after a restart. While the key is absent:
+     * on in the beta builds (public and private), off in the others.
+     */
+    public final ConfigBoolean androidMtprotoEngine = ConfigBoolean.builder().name("android_mtproto_engine").defaultValue(BuildVars.DEBUG_VERSION || BuildVars.DEBUG_PRIVATE_VERSION).ifAbsent(AbsentPolicy.RESET_TO_DEFAULT).build(registry);
+
+    /** account.reportSimBindDiagnostics accepts events from this account (scope, official API ID, cohort). Off while the key is absent. */
+    public final ConfigBoolean simBindDiagnostics = ConfigBoolean.builder().name("sim_bind_diagnostics").ifAbsent(AbsentPolicy.RESET_TO_DEFAULT).build(registry);
+
     public final ConfigInt stargiftsCollectionsLimit = ConfigInt.builder().name("stargifts_collections_limit").defaultValue(100).range(1, Integer.MAX_VALUE).build(registry);
     public final ConfigInt stargiftsCollectionGiftsLimit = ConfigInt.builder().name("stargifts_collection_gifts_limit").defaultValue(100).range(1, Integer.MAX_VALUE).build(registry);
     public final ConfigInt storiesAlbumsLimit = ConfigInt.builder().name("stories_albums_limit").defaultValue(100).range(1, Integer.MAX_VALUE).build(registry);
@@ -113,7 +124,7 @@ public class AppGlobalConfig {
 
     public final ConfigBoolean settingsDisplayPasskeys = ConfigBoolean.builder().name("settings_display_passkeys").defaultValue(BuildVars.DEBUG_VERSION).build(registry);
 
-    // call audio device module: "legacy" (default), "java", "opensles" or "auto", see voip.CallAudioDevice
+    // call audio device module: "java" (default), "opensles" or "auto", see voip.CallAudioDevice
     public final ConfigString callAudioDevice = ConfigString.builder().name("android_call_audio_device").defaultValue("java").build(registry);
 
     // group call engine: "reference" (default) or "custom" to roll back, see voip.GroupCallEngine
@@ -195,6 +206,8 @@ public class AppGlobalConfig {
     public final ConfigLong walletTransferMinNanos = ConfigLong.builder().name("wallet_transfer_min_nanos").defaultValue(100_000_000).range(0, Long.MAX_VALUE).build(registry);
     public final ConfigLong walletGaslessMinNanos = ConfigLong.builder().name("wallet_gasless_min_nanos").defaultValue(100_000_000).range(0, Long.MAX_VALUE).build(registry);
     public final ConfigStringSet walletCardBgGifts = ConfigStringSet.builder().name("wallet_card_bg_gifts").build(registry);
+    /** Gram staking in the wallet: sent only while the wallet is ready, an absent key hides it. */
+    public final ConfigBoolean walletStaking = ConfigBoolean.builder().name("wallet_staking").ifAbsent(AbsentPolicy.RESET_TO_DEFAULT).build(registry);
 
     public final ConfigLongSet agentBotIds = ConfigLongSet.builder().name("agent_bot_ids").build(registry);
 
@@ -438,6 +451,16 @@ public class AppGlobalConfig {
             editor.apply();
         }
         registry.load(preferences);
+    }
+
+    /**
+     * {@link #androidMtprotoEngine} as saved for the account, read without MessagesController: the account's network
+     * starts before it exists.
+     */
+    public static boolean mtprotoEngineAtStart(int account) {
+        AppGlobalConfig config = new AppGlobalConfig(account);
+        config.registry.load(ApplicationLoader.applicationContext.getSharedPreferences(account == 0 ? "mainconfig" : "mainconfig" + account, Context.MODE_PRIVATE));
+        return config.androidMtprotoEngine.get();
     }
 
     public static AppGlobalConfig getInstance(int num) {
